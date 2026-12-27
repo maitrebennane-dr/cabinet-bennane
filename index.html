@@ -848,44 +848,30 @@
   event.preventDefault();
   const form = event.target;
   const submitBtn = form.querySelector('button[type="submit"]');
-  const formData = new FormData(form);
 
-  const getField = (names, fallbackIndex) => {
-    for (const n of names) {
-      const el = form.querySelector(`[name="${n}"], #${n}`);
-      if (el && el.value.trim()) return el.value.trim();
-      const fd = formData.get(n);
-      if (fd && String(fd).trim()) return String(fd).trim();
+  // ضمان أن كل input/textarea/select عنده name باش Formspree ما يتجاهلوش
+  form.querySelectorAll("input, textarea, select").forEach((el, idx) => {
+    if (!el.name && el.type !== "submit" && el.type !== "button") {
+      el.name = el.id || `champ_${idx + 1}`;
     }
-    const fields = form.querySelectorAll("input, textarea, select");
-    return fields[fallbackIndex] ? fields[fallbackIndex].value.trim() : "";
-  };
+  });
 
-  const payload = {
-    _subject: "Nouvelle demande de consultation — Cabinet Maître Hnia Bennane",
-    langue: typeof currentLang !== "undefined" ? currentLang.toUpperCase() : "FR",
-    nom: getField(["name", "nom", "fullName", "fullname"], 0),
-    telephone_whatsapp: getField(["phone", "telephone", "tel", "whatsapp"], 1),
-    email: getField(["email", "mail"], 2),
-    sujet: getField(["subject", "sujet", "topic"], 3),
-    message: getField(["message", "msg", "details"], 4)
-  };
+  const formData = new FormData(form);
+  formData.append("_subject", "Nouvelle demande de consultation — Cabinet Maître Hnia Bennane");
+  formData.append("langue", typeof currentLang !== "undefined" ? currentLang.toUpperCase() : "FR");
 
-  if (payload.email) {
-    payload._replyto = payload.email;
-  }
+  const emailVal = formData.get("email") || formData.get("mail") || "";
+  if (emailVal) formData.set("_replyto", emailVal);
 
   if (submitBtn) submitBtn.disabled = true;
 
   try {
-    const response = await fetch("https://formspree.io/f/mzegyngr", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Accept": "application/json"
-      },
-      body: JSON.stringify(payload)
-    });
+          const response = await fetch("https://formspree.io/f/mzegyngr", {
+        method: "POST",
+        headers: { "Accept": "application/json" },
+        body: formData
+      });
+
 
     if (!response.ok) throw new Error("Formspree error");
 
@@ -897,13 +883,12 @@
     const errorMsg = (typeof currentLang !== "undefined" && currentLang === "ar")
       ? "تعذر الإرسال حالياً، يمكنك التواصل مباشرة عبر واتساب."
       : "Envoi impossible pour le moment, contactez-nous via WhatsApp.";
-    if (typeof showToast === "function") {
-      showToast(errorMsg);
-    }
+    if (typeof showToast === "function") showToast(errorMsg);
   } finally {
     if (submitBtn) submitBtn.disabled = false;
   }
-}    
+}
+
   </script>
 </body>
 </html>
