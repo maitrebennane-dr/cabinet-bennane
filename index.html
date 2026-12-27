@@ -844,22 +844,36 @@
         setTimeout(() => toast.classList.add("hidden"), 300);
       }, 3500);
     }
-async function handleFormSubmit(event) {
+ async function handleFormSubmit(event) {
   event.preventDefault();
   const form = event.target;
   const submitBtn = form.querySelector('button[type="submit"]');
   const formData = new FormData(form);
 
+  const getField = (names, fallbackIndex) => {
+    for (const n of names) {
+      const el = form.querySelector(`[name="${n}"], #${n}`);
+      if (el && el.value.trim()) return el.value.trim();
+      const fd = formData.get(n);
+      if (fd && String(fd).trim()) return String(fd).trim();
+    }
+    const fields = form.querySelectorAll("input, textarea, select");
+    return fields[fallbackIndex] ? fields[fallbackIndex].value.trim() : "";
+  };
+
   const payload = {
     _subject: "Nouvelle demande de consultation — Cabinet Maître Hnia Bennane",
-    _replyto: formData.get("email") || "",
     langue: typeof currentLang !== "undefined" ? currentLang.toUpperCase() : "FR",
-    nom: formData.get("name") || formData.get("nom") || "",
-    telephone_whatsapp: formData.get("phone") || formData.get("telephone") || "",
-    email: formData.get("email") || "",
-    sujet: formData.get("subject") || formData.get("sujet") || "",
-    message: formData.get("message") || ""
+    nom: getField(["name", "nom", "fullName", "fullname"], 0),
+    telephone_whatsapp: getField(["phone", "telephone", "tel", "whatsapp"], 1),
+    email: getField(["email", "mail"], 2),
+    sujet: getField(["subject", "sujet", "topic"], 3),
+    message: getField(["message", "msg", "details"], 4)
   };
+
+  if (payload.email) {
+    payload._replyto = payload.email;
+  }
 
   if (submitBtn) submitBtn.disabled = true;
 
@@ -889,9 +903,7 @@ async function handleFormSubmit(event) {
   } finally {
     if (submitBtn) submitBtn.disabled = false;
   }
-}
-
-    
+}    
   </script>
 </body>
 </html>
